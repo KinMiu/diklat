@@ -216,6 +216,7 @@ export interface ParticipantExamResult {
   nilaiAkhir: number
   statusKelulusan: KelulusanStatus
   evidenFile?: StoredFileMeta
+  videoPraktikFile?: StoredFileMeta // Video Ujian Praktik (.mp4 / .webm / .mov)
   nomorSertifikat?: string
   sertifikatFile?: StoredFileMeta
 }
@@ -237,6 +238,7 @@ export interface ExamReport {
 
 export interface VerifiedCertificateRecord {
   id: string
+  certificateUuid?: string
   nomorSertifikat: string
   nik: string
   namaLengkap: string
@@ -264,6 +266,7 @@ export interface VerifiedCertificateRecord {
   nilaiAkhir: number
   statusKelulusan: "lulus"
   evidenFile?: StoredFileMeta
+  videoPraktikFile?: StoredFileMeta // Video Ujian Praktik (.mp4 / .webm / .mov)
   sertifikatFile?: StoredFileMeta
   tanggalTerbit?: string // YYYY-MM-DD (tanggal diverifikasi Inspektor)
   berlakuHingga?: string // YYYY-MM-DD (+2 tahun dari tanggal verifikasi Inspektor)

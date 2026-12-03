@@ -123,7 +123,12 @@ export async function getFileBlob(id: string): Promise<Blob | null> {
   const seedEntry = seedSpecRegistry.get(id)
   if (seedEntry) {
     const blob = await generateDummyAssetBlob(seedEntry.spec)
-    const mimeType = seedEntry.spec.kind === "pdf" ? "application/pdf" : "image/png"
+    const mimeType =
+      seedEntry.spec.kind === "pdf"
+        ? "application/pdf"
+        : seedEntry.spec.kind === "video"
+          ? blob.type || "video/webm"
+          : "image/png"
     await saveBlob(id, blob, seedEntry.name, mimeType)
     return blob
   }

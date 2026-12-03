@@ -1,6 +1,6 @@
 import { Badge, Box, Button, HStack, Stack, Table, Text } from "@chakra-ui/react"
 import {
-  calculateAverageScore,
+  getExamScoreBreakdown,
   KRITERIA_PENILAIAN,
   PASSING_SCORE_THRESHOLD,
 } from "@/constants/penilaian"
@@ -32,7 +32,7 @@ export function ScoreDetailModal({
   statusKelulusan,
   onClose,
 }: ScoreDetailModalProps) {
-  const average = calculateAverageScore(scores)
+  const breakdown = getExamScoreBreakdown(scores)
 
   return (
     <DialogRoot
@@ -47,7 +47,7 @@ export function ScoreDetailModal({
         <DialogHeader borderBottomWidth="1px" borderColor="gray.100">
           <Stack gap="0.5" pr="8">
             <DialogTitle fontSize="lg" fontWeight="bold" color="gray.900">
-              Rincian 10 Kriteria Nilai Ujian Komprehensif
+              Rincian Nilai Ujian Komprehensif
             </DialogTitle>
             <Text fontSize="xs" color="gray.500">
               {participantName} · NIK {nik}
@@ -70,10 +70,10 @@ export function ScoreDetailModal({
             >
               <Stack gap="0">
                 <Text fontSize="xs" color="blue.700" fontWeight="semibold">
-                  NILAI AKHIR (RATA-RATA 10 KRITERIA)
+                  NILAI AKHIR (50% TULIS + 50% PRAKTIK)
                 </Text>
                 <Text fontSize="2xl" fontWeight="black" color="blue.900">
-                  {average.toFixed(2)}
+                  {breakdown.nilaiAkhir.toFixed(2)}
                 </Text>
               </Stack>
               <Stack align={{ base: "start", sm: "end" }} gap="1">
@@ -89,15 +89,21 @@ export function ScoreDetailModal({
                 <Table.Header bg="gray.50">
                   <Table.Row>
                     <Table.ColumnHeader w="12">No.</Table.ColumnHeader>
-                    <Table.ColumnHeader>Kriteria Penilaian</Table.ColumnHeader>
-                    <Table.ColumnHeader textAlign="right" w="24">
+                    <Table.ColumnHeader>Komponen Penilaian</Table.ColumnHeader>
+                    <Table.ColumnHeader textAlign="center" w="24">
+                      Bobot
+                    </Table.ColumnHeader>
+                    <Table.ColumnHeader textAlign="right" w="28">
                       Nilai (0–100)
                     </Table.ColumnHeader>
                   </Table.Row>
                 </Table.Header>
                 <Table.Body>
                   {KRITERIA_PENILAIAN.map((item) => {
-                    const val = Number(scores[item.id] ?? 0)
+                    const val =
+                      item.id === "ujian_tulis"
+                        ? breakdown.ujianTulis
+                        : breakdown.ujianPraktik
                     return (
                       <Table.Row key={item.id}>
                         <Table.Cell fontWeight="semibold" color="gray.600">
@@ -110,6 +116,11 @@ export function ScoreDetailModal({
                           <Text fontSize="xs" color="gray.500">
                             {item.description}
                           </Text>
+                        </Table.Cell>
+                        <Table.Cell textAlign="center">
+                          <Badge colorPalette="blue" variant="subtle" size="sm">
+                            50%
+                          </Badge>
                         </Table.Cell>
                         <Table.Cell textAlign="right">
                           <Badge

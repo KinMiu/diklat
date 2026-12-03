@@ -20,6 +20,7 @@ import {
   LuEyeOff,
   LuListChecks,
   LuTriangleAlert,
+  LuVideo,
 } from "react-icons/lu"
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { FilePreviewModal } from "@/components/common/FilePreviewModal"
@@ -34,7 +35,10 @@ import {
 import { toaster } from "@/components/ui/toaster"
 import { Tooltip } from "@/components/ui/tooltip"
 import { MASTER_KEWENANGAN } from "@/constants/kewenangan"
-import { PASSING_SCORE_THRESHOLD } from "@/constants/penilaian"
+import {
+  getExamScoreBreakdown,
+  PASSING_SCORE_THRESHOLD,
+} from "@/constants/penilaian"
 import { BULAN_INDONESIA } from "@/constants/status"
 import { getCurrentUser } from "@/services/authService"
 import { listDiklatAll } from "@/services/diklatService"
@@ -448,9 +452,12 @@ export default function VerifikasiUjianPage() {
                   <Table.ColumnHeader w="12">No.</Table.ColumnHeader>
                   <Table.ColumnHeader>NIK</Table.ColumnHeader>
                   <Table.ColumnHeader>Atas Nama</Table.ColumnHeader>
-                  <Table.ColumnHeader>Nilai Akhir & 10 Kriteria</Table.ColumnHeader>
+                  <Table.ColumnHeader textAlign="center">Ujian Tulis</Table.ColumnHeader>
+                  <Table.ColumnHeader textAlign="center">Ujian Praktik</Table.ColumnHeader>
+                  <Table.ColumnHeader>Nilai Akhir</Table.ColumnHeader>
                   <Table.ColumnHeader>Status Kelulusan</Table.ColumnHeader>
-                  <Table.ColumnHeader textAlign="center">Eviden (PDF)</Table.ColumnHeader>
+                  <Table.ColumnHeader textAlign="center">Eviden Tulis (PDF)</Table.ColumnHeader>
+                  <Table.ColumnHeader textAlign="center">Video Praktik</Table.ColumnHeader>
                   <Table.ColumnHeader>No. Sertifikat & File Sertifikat (PDF)</Table.ColumnHeader>
                 </Table.Row>
               </Table.Header>
@@ -459,6 +466,7 @@ export default function VerifikasiUjianPage() {
                   const fullParticipant = diklat.peserta.find(
                     (p) => p.id === res.participantId || p.nik === res.nik,
                   )
+                  const breakdown = getExamScoreBreakdown(res.scores)
                   const scoreMismatch =
                     (res.statusKelulusan === "lulus" &&
                       res.nilaiAkhir < PASSING_SCORE_THRESHOLD) ||
@@ -501,6 +509,12 @@ export default function VerifikasiUjianPage() {
                       <Table.Cell fontWeight="semibold" color="gray.900">
                         {res.namaLengkap}
                       </Table.Cell>
+                      <Table.Cell textAlign="center" fontWeight="semibold" color="gray.700">
+                        {breakdown.ujianTulis}
+                      </Table.Cell>
+                      <Table.Cell textAlign="center" fontWeight="semibold" color="gray.700">
+                        {breakdown.ujianPraktik}
+                      </Table.Cell>
                       <Table.Cell>
                         <HStack gap="2">
                           <Badge
@@ -523,7 +537,7 @@ export default function VerifikasiUjianPage() {
                             <Icon>
                               <LuListChecks />
                             </Icon>
-                            10 Kriteria
+                            Rincian
                           </Button>
                         </HStack>
                       </Table.Cell>
@@ -543,7 +557,7 @@ export default function VerifikasiUjianPage() {
                       </Table.Cell>
                       <Table.Cell textAlign="center">
                         {res.evidenFile ? (
-                          <Tooltip content={`Preview Eviden: ${res.evidenFile.name}`}>
+                          <Tooltip content={`Preview Eviden Tulis: ${res.evidenFile.name}`}>
                             <Button
                               size="2xs"
                               variant="ghost"
@@ -551,10 +565,10 @@ export default function VerifikasiUjianPage() {
                               onClick={() =>
                                 setPreviewFile({
                                   file: res.evidenFile!,
-                                  title: `Eviden Ujian — ${res.namaLengkap}`,
+                                  title: `Eviden Ujian Tulis — ${res.namaLengkap}`,
                                 })
                               }
-                              aria-label={`Lihat eviden ${res.namaLengkap}`}
+                              aria-label={`Lihat eviden ujian tulis ${res.namaLengkap}`}
                             >
                               <Icon fontSize="md">
                                 <LuEye />
@@ -562,7 +576,37 @@ export default function VerifikasiUjianPage() {
                             </Button>
                           </Tooltip>
                         ) : (
-                          <Tooltip content="Eviden belum tersedia">
+                          <Tooltip content="Eviden Tulis belum tersedia">
+                            <Box color="red.500" display="inline-flex">
+                              <Icon fontSize="md">
+                                <LuEyeOff />
+                              </Icon>
+                            </Box>
+                          </Tooltip>
+                        )}
+                      </Table.Cell>
+                      <Table.Cell textAlign="center">
+                        {res.videoPraktikFile ? (
+                          <Tooltip content={`Putar Video Praktik: ${res.videoPraktikFile.name}`}>
+                            <Button
+                              size="2xs"
+                              variant="ghost"
+                              color="purple.600"
+                              onClick={() =>
+                                setPreviewFile({
+                                  file: res.videoPraktikFile!,
+                                  title: `Video Ujian Praktik — ${res.namaLengkap}`,
+                                })
+                              }
+                              aria-label={`Putar video ujian praktik ${res.namaLengkap}`}
+                            >
+                              <Icon fontSize="md">
+                                <LuVideo />
+                              </Icon>
+                            </Button>
+                          </Tooltip>
+                        ) : (
+                          <Tooltip content="Video Ujian Praktik belum tersedia">
                             <Box color="red.500" display="inline-flex">
                               <Icon fontSize="md">
                                 <LuEyeOff />
@@ -750,7 +794,7 @@ export default function VerifikasiUjianPage() {
           Verifikasi Ujian Komprehensif
         </Heading>
         <Text fontSize="sm" color="gray.500">
-          Periksa hasil ujian 10 kriteria, foto dokumentasi, eviden, dan berkas sertifikat
+          Periksa hasil ujian tulis & praktik, foto dokumentasi, eviden, video praktik, dan berkas sertifikat
           kompetensi yang dilaporkan Lembaga Diklat.
         </Text>
       </Stack>

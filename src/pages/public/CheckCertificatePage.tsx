@@ -19,22 +19,22 @@ import {
   LuChevronLeft,
   LuCircleCheck,
   LuCircleX,
-  LuPlane,
   LuQrCode,
   LuSearch,
   LuTriangleAlert,
 } from "react-icons/lu"
 import { useNavigate, useSearchParams } from "react-router-dom"
+import { KemenhubLogo } from "@/components/common/KemenhubLogo"
 import { QrScanner } from "@/components/common/QrScanner"
 import { StatusBadge } from "@/components/common/StatusBadge"
 import { toaster } from "@/components/ui/toaster"
 import {
   listVerifiedCertificatesAll,
-  verifyCertificateByNumber,
+  verifyCertificateByIdentifier,
 } from "@/services/personelService"
 import type { VerifiedCertificateRecord } from "@/types/domain"
 import {
-  extractCertificateNumberFromQr,
+  extractCertificateIdentifierFromQr,
   formatDateId,
   getCertificateValidity,
   resolveCertificateDates,
@@ -42,8 +42,8 @@ import {
 
 export default function CheckCertificatePage() {
   const [searchParams] = useSearchParams()
-  const queryNomor = searchParams.get("nomor") ?? ""
-  return <CheckCertificateContent key={queryNomor} initialQuery={queryNomor} />
+  const queryParam = searchParams.get("id") ?? searchParams.get("nomor") ?? ""
+  return <CheckCertificateContent key={queryParam} initialQuery={queryParam} />
 }
 
 function CheckCertificateContent({ initialQuery }: { initialQuery: string }) {
@@ -57,11 +57,11 @@ function CheckCertificateContent({ initialQuery }: { initialQuery: string }) {
         result: null as VerifiedCertificateRecord | null,
       }
     }
-    const extracted = extractCertificateNumberFromQr(initialQuery)
+    const extracted = extractCertificateIdentifierFromQr(initialQuery)
     return {
       certNumber: extracted,
       checkedNumber: extracted || null,
-      result: extracted ? verifyCertificateByNumber(extracted) : null,
+      result: extracted ? verifyCertificateByIdentifier(extracted) : null,
     }
   })
   const [certNumber, setCertNumber] = useState(initialLookup.certNumber)
@@ -76,17 +76,17 @@ function CheckCertificateContent({ initialQuery }: { initialQuery: string }) {
     .map((c) => c.nomorSertifikat)
 
   const performLookup = useCallback((rawInput: string) => {
-    const extracted = extractCertificateNumberFromQr(rawInput)
+    const extracted = extractCertificateIdentifierFromQr(rawInput)
     if (!extracted) {
       toaster.error({
-        title: "Nomor sertifikat kosong",
-        description: "Masukkan nomor sertifikat atau pindai QR Code terlebih dahulu.",
+        title: "Input pencarian kosong",
+        description: "Masukkan ID verifikasi (UUID) / nomor sertifikat atau pindai QR Code terlebih dahulu.",
       })
       return
     }
     setCertNumber(extracted)
     setCheckedNumber(extracted)
-    const found = verifyCertificateByNumber(extracted)
+    const found = verifyCertificateByIdentifier(extracted)
     setResult(found)
     if (found) {
       const dates = resolveCertificateDates(found)
@@ -113,7 +113,7 @@ function CheckCertificateContent({ initialQuery }: { initialQuery: string }) {
     } else {
       toaster.create({
         title: "Sertifikat Tidak Ditemukan",
-        description: `Nomor ${extracted} tidak terdaftar atau belum terverifikasi Direktorat.`,
+        description: `Identifier ${extracted} tidak terdaftar atau belum terverifikasi Direktorat.`,
         type: "error",
       })
     }
@@ -135,19 +135,7 @@ function CheckCertificateContent({ initialQuery }: { initialQuery: string }) {
         <Container maxW="5xl">
           <Flex h="16" alignItems="center" justifyContent="space-between">
             <HStack gap="3" cursor="pointer" onClick={() => navigate("/login")}>
-              <Box
-                w="9"
-                h="9"
-                bg="linear-gradient(135deg, #0a1628 0%, #1d4ed8 100%)"
-                rounded="xl"
-                display="flex"
-                alignItems="center"
-                justifyContent="center"
-              >
-                <Icon color="white" fontSize="lg">
-                  <LuPlane />
-                </Icon>
-              </Box>
+              <KemenhubLogo size="8" withContainer />
               <Stack gap="0">
                 <Text fontWeight="bold" fontSize="sm" color="gray.900" lineHeight="short">
                   SIPPLP — Verifikasi Sertifikat Publik
@@ -212,7 +200,7 @@ function CheckCertificateContent({ initialQuery }: { initialQuery: string }) {
                     <Icon>
                       <LuSearch />
                     </Icon>
-                    <Text>Input Nomor Sertifikat</Text>
+                    <Text>Input Nomor / ID Verifikasi</Text>
                   </HStack>
                 </Tabs.Trigger>
                 <Tabs.Trigger value="qr">
@@ -229,11 +217,11 @@ function CheckCertificateContent({ initialQuery }: { initialQuery: string }) {
               <Tabs.Content value="nomor">
                 <Stack gap="3">
                   <Text fontSize="xs" fontWeight="semibold" color="gray.600">
-                    Masukkan nomor sertifikat kompetensi:
+                    Masukkan nomor sertifikat atau ID verifikasi (UUID):
                   </Text>
                   <HStack gap="2">
                     <Input
-                      placeholder="Contoh: CERT-BAVSEC-2026-0001"
+                      placeholder="Masukkan Nomor Sertifikat atau ID Verifikasi (UUID)"
                       value={certNumber}
                       onChange={(e) => setCertNumber(e.target.value)}
                       onKeyDown={(e) => {
@@ -242,7 +230,6 @@ function CheckCertificateContent({ initialQuery }: { initialQuery: string }) {
                       size="lg"
                       fontFamily="mono"
                       borderRadius="xl"
-                      textTransform="uppercase"
                     />
                     <Button
                       colorPalette="blue"

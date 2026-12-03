@@ -1,4 +1,4 @@
-import { readStorage, STORAGE_KEYS } from "@/storage/localStore"
+import { readStorage, STORAGE_KEYS, writeStorage } from "@/storage/localStore"
 import type {
   DiklatClass,
   ExamReport,
@@ -7,9 +7,38 @@ import type {
   PersonelTrainingRecordItem,
   VerifiedCertificateRecord,
 } from "@/types/domain"
-import { formatDateRangeId } from "@/utils/format"
+import { formatDateRangeId, generateUuidV4, UUID_REGEX } from "@/utils/format"
+
+/**
+ * Memastikan seluruh sertifikat terverifikasi di localStorage memiliki certificateUuid (UUID v4 unik).
+ * Melakukan migrasi/backfill otomatis tanpa menghapus atau mereset data pengguna yang sudah ada.
+ */
+export function ensureCertificateUuids(): void {
+  const allCerts = readStorage<VerifiedCertificateRecord[]>(
+    STORAGE_KEYS.VERIFIED_CERTIFICATES,
+    [],
+  )
+  if (!allCerts || allCerts.length === 0) return
+
+  let changed = false
+  const updatedCerts = allCerts.map((cert) => {
+    if (!cert.certificateUuid || !UUID_REGEX.test(cert.certificateUuid.trim())) {
+      changed = true
+      return {
+        ...cert,
+        certificateUuid: generateUuidV4(),
+      }
+    }
+    return cert
+  })
+
+  if (changed) {
+    writeStorage(STORAGE_KEYS.VERIFIED_CERTIFICATES, updatedCerts)
+  }
+}
 
 export function listVerifiedCertificatesAll(): VerifiedCertificateRecord[] {
+  ensureCertificateUuids()
   const list = readStorage<VerifiedCertificateRecord[]>(
     STORAGE_KEYS.VERIFIED_CERTIFICATES,
     [],
@@ -85,19 +114,40 @@ export function listGroupedPersonelByLemdik(lemdikId: string): GroupedPersonel[]
 }
 
 /**
- * Mengecek keabsahan sertifikat berdasarkan Nomor Sertifikat.
+ * Mengecek keabsahan sertifikat berdasarkan Identifier (UUID v4 unik sertifikat atau Nomor Sertifikat).
  * Hanya mengembalikan data yang sudah Terverifikasi oleh Inspektor Direktorat.
  */
-export function verifyCertificateByNumber(
-  rawNumber: string,
+export function verifyCertificateByIdentifier(
+  rawInput: string,
 ): VerifiedCertificateRecord | null {
-  const normalized = rawNumber.trim().toUpperCase()
-  if (!normalized) return null
+  const trimmed = rawInput.trim()
+  if (!trimmed) return null
+
   const all = listVerifiedCertificatesAll()
-  return (
-    all.find((item) => item.nomorSertifikat.trim().toUpperCase() === normalized) ?? null
+
+  // 1. Cek exact match certificateUuid (case-insensitive)
+  const byUuid = all.find(
+    (item) => item.certificateUuid && item.certificateUuid.toLowerCase() === trimmed.toLowerCase(),
   )
+  if (byUuid) return byUuid
+
+  // 2. Cek exact match nomorSertifikat (case-insensitive)
+  const normalizedNumber = trimmed.toUpperCase()
+  const byNumber = all.find(
+    (item) => item.nomorSertifikat.trim().toUpperCase() === normalizedNumber,
+  )
+  if (byNumber) return byNumber
+
+  // 3. Cek ID record sebagai fallback
+  const byId = all.find(
+    (item) => item.id.toLowerCase() === trimmed.toLowerCase(),
+  )
+  if (byId) return byId
+
+  return null
 }
+
+export const verifyCertificateByNumber = verifyCertificateByIdentifier
 
 export interface PersonelDetailResult {
   profile: ParticipantProfileData

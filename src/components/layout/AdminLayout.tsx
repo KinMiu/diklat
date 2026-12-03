@@ -5,6 +5,7 @@ import {
   Flex,
   HStack,
   Icon,
+  Image,
   Stack,
   Text,
 } from "@chakra-ui/react"
@@ -16,7 +17,6 @@ import {
   LuKeyRound,
   LuLogOut,
   LuMenu,
-  LuPlane,
   LuRotateCcw,
   LuShieldCheck,
   LuX,
@@ -103,16 +103,24 @@ export default function AdminLayout({
             <Box
               w="10"
               h="10"
-              bg="linear-gradient(135deg, #0a1628 0%, #1d4ed8 100%)"
               rounded="xl"
               display="flex"
               alignItems="center"
               justifyContent="center"
+              bg="white"
+              borderWidth="1px"
+              borderColor="gray.200"
+              shadow="2xs"
+              p="1"
               flexShrink={0}
             >
-              <Icon color="white" fontSize="lg">
-                <LuPlane />
-              </Icon>
+              <Image
+                src="/logo-kemenhub.webp"
+                alt="Logo Kementerian Perhubungan"
+                w="full"
+                h="full"
+                objectFit="contain"
+              />
             </Box>
             <Stack gap="0" minW="0">
               <Text fontWeight="bold" fontSize="md" color="gray.900" lineHeight="short">
@@ -443,7 +451,7 @@ export default function AdminLayout({
           borderColor="gray.200"
           gap="3"
         >
-          <HStack gap="3">
+          <HStack gap="2.5" align="center">
             <Button
               variant="ghost"
               size="sm"
@@ -452,9 +460,19 @@ export default function AdminLayout({
             >
               <Icon>{sidebarOpen ? <LuX /> : <LuMenu />}</Icon>
             </Button>
-            <Text fontWeight="bold" fontSize="md" color="gray.900">
-              SIPPLP
-            </Text>
+            <HStack gap="2" align="center">
+              <Image
+                src="/logo-kemenhub.webp"
+                alt="Logo Kementerian Perhubungan"
+                w="7"
+                h="7"
+                objectFit="contain"
+                flexShrink={0}
+              />
+              <Text fontWeight="bold" fontSize="md" color="gray.900">
+                SIPPLP
+              </Text>
+            </HStack>
           </HStack>
           <Badge
             colorPalette={user?.role === "direktorat" ? "orange" : "blue"}

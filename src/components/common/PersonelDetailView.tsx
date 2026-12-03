@@ -6,6 +6,7 @@ import {
   Heading,
   HStack,
   Icon,
+  IconButton,
   Image,
   SimpleGrid,
   Stack,
@@ -19,6 +20,7 @@ import {
   LuBuilding2,
   LuChevronLeft,
   LuChevronRight,
+  LuCopy,
   LuEye,
   LuEyeOff,
   LuFileText,
@@ -35,6 +37,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { QrCode } from "@/components/ui/qr-code"
+import { toaster } from "@/components/ui/toaster"
 import { Tooltip } from "@/components/ui/tooltip"
 import { getFileBlob } from "@/storage/fileStore"
 import type {
@@ -569,7 +572,7 @@ export function PersonelDetailView({
                   shadow: "2xs",
                 }}
               >
-                Informasi Lisensi
+                Sertifikat Kompetensi
                 {certificates.length > 0 && (
                   <Badge
                     ml="1.5"
@@ -1076,7 +1079,7 @@ export function PersonelDetailView({
               </Box>
             </Tabs.Content>
 
-            {/* 5. INFORMASI LISENSI */}
+            {/* 5. SERTIFIKAT KOMPETENSI */}
             <Tabs.Content value="lisensi" p="0">
               <Box overflowX="auto">
                 <Table.Root size="sm" variant="line">
@@ -1312,7 +1315,7 @@ export function PersonelDetailView({
                                     QR
                                   </Button>
                                 </Tooltip>
-                                <Tooltip content="Rincian 10 Kriteria Nilai">
+                                <Tooltip content="Rincian Nilai (Ujian Tulis & Praktik)">
                                   <Button
                                     size="xs"
                                     variant="outline"
@@ -1325,25 +1328,6 @@ export function PersonelDetailView({
                                     Nilai
                                   </Button>
                                 </Tooltip>
-                                {cert.evidenFile && (
-                                  <Tooltip content="Pratinjau PDF Eviden">
-                                    <Button
-                                      size="xs"
-                                      variant="outline"
-                                      onClick={() =>
-                                        setPreviewFile({
-                                          file: cert.evidenFile!,
-                                          title: `Eviden Ujian — ${cert.namaLengkap}`,
-                                        })
-                                      }
-                                    >
-                                      <Icon>
-                                        <LuFileText />
-                                      </Icon>
-                                      Eviden
-                                    </Button>
-                                  </Tooltip>
-                                )}
                               </HStack>
                             </Table.Cell>
                           </Table.Row>
@@ -1499,7 +1483,7 @@ export function PersonelDetailView({
         onClose={() => setPreviewFile(null)}
       />
 
-      {/* Modal 10 Kriteria Nilai */}
+      {/* Modal Rincian Nilai Ujian */}
       {scoreCert && (
         <ScoreDetailModal
           open={!!scoreCert}
@@ -1529,42 +1513,71 @@ export function PersonelDetailView({
               <DialogCloseTrigger />
             </DialogHeader>
             <DialogBody py="6">
-              <Stack align="center" gap="4">
-                <Box textAlign="center">
-                  <Text fontSize="sm" fontWeight="bold" color="gray.900">
-                    {qrCert.programDiklat}
-                  </Text>
-                  <Text fontSize="xs" color="gray.500" fontFamily="mono">
-                    {qrCert.nomorSertifikat}
-                  </Text>
-                </Box>
-                <Box
-                  p="4"
-                  bg="white"
-                  rounded="2xl"
-                  borderWidth="1px"
-                  borderColor="gray.200"
-                  shadow="sm"
-                >
-                  <QrCode
-                    value={buildCertificateQrValue(qrCert.nomorSertifikat)}
-                    size={200}
-                    downloadable
-                    downloadName={`QR-${qrCert.nomorSertifikat}.jpg`}
-                    downloadTitle="SERTIFIKAT KOMPETENSI"
-                    downloadSubtitle={qrCert.programDiklat.toUpperCase()}
-                    downloadInfo={[
-                      { label: "No. Sertifikat", value: qrCert.nomorSertifikat },
-                      { label: "Nama Personel", value: qrCert.namaLengkap },
-                      { label: "NIK", value: qrCert.nik },
-                      { label: "Lemdik", value: qrCert.lemdikName },
-                    ]}
-                  />
-                </Box>
-                <Text fontSize="2xs" color="gray.500" textAlign="center" maxW="xs">
-                  Scan QR code ini untuk memverifikasi keabsahan sertifikat pada menu Cek Sertifikat Publik.
-                </Text>
-              </Stack>
+              {(() => {
+                const certUuid = qrCert.certificateUuid ?? qrCert.id
+                return (
+                  <Stack align="center" gap="4">
+                    <Box textAlign="center">
+                      <Text fontSize="sm" fontWeight="bold" color="gray.900">
+                        {qrCert.programDiklat}
+                      </Text>
+                      <Text fontSize="xs" color="gray.500" fontFamily="mono">
+                        {qrCert.nomorSertifikat}
+                      </Text>
+                      <HStack justify="center" gap="1.5" mt="1.5">
+                        <Badge variant="subtle" colorPalette="blue" size="sm" fontFamily="mono" px="2">
+                          UUID: {certUuid}
+                        </Badge>
+                        <IconButton
+                          aria-label="Salin ID Verifikasi"
+                          size="2xs"
+                          variant="ghost"
+                          colorPalette="gray"
+                          onClick={() => {
+                            void navigator.clipboard.writeText(certUuid)
+                            toaster.create({
+                              title: "ID Verifikasi Disalin",
+                              description: certUuid,
+                              type: "success",
+                            })
+                          }}
+                        >
+                          <Icon fontSize="xs">
+                            <LuCopy />
+                          </Icon>
+                        </IconButton>
+                      </HStack>
+                    </Box>
+                    <Box
+                      p="4"
+                      bg="white"
+                      rounded="2xl"
+                      borderWidth="1px"
+                      borderColor="gray.200"
+                      shadow="sm"
+                    >
+                      <QrCode
+                        value={buildCertificateQrValue(certUuid)}
+                        size={200}
+                        downloadable
+                        downloadName={`QR-${qrCert.nomorSertifikat}.jpg`}
+                        downloadTitle="SERTIFIKAT KOMPETENSI"
+                        downloadSubtitle={qrCert.programDiklat.toUpperCase()}
+                        downloadInfo={[
+                          { label: "ID Verifikasi", value: certUuid },
+                          { label: "No. Sertifikat", value: qrCert.nomorSertifikat },
+                          { label: "Nama Personel", value: qrCert.namaLengkap },
+                          { label: "NIK", value: qrCert.nik },
+                          { label: "Lemdik", value: qrCert.lemdikName },
+                        ]}
+                      />
+                    </Box>
+                    <Text fontSize="2xs" color="gray.500" textAlign="center" maxW="xs">
+                      Scan QR code ini untuk memverifikasi keabsahan sertifikat pada menu Cek Sertifikat Publik.
+                    </Text>
+                  </Stack>
+                )
+              })()}
             </DialogBody>
           </DialogContent>
         </DialogRoot>

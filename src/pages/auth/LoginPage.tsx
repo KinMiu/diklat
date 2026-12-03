@@ -7,6 +7,7 @@ import {
   Heading,
   HStack,
   Icon,
+  Image,
   Input,
   Separator,
   Stack,
@@ -22,7 +23,6 @@ import {
   LuInfo,
   LuLock,
   LuMail,
-  LuPlane,
   LuQrCode,
   LuShieldCheck,
 } from "react-icons/lu"
@@ -141,20 +141,25 @@ export default function LoginPage() {
         <Box pos="relative" textAlign="center" maxW="md">
           <Stack gap="6" align="center">
             <Box
-              w="20"
-              h="20"
-              bg="linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)"
+              w="16"
+              h="16"
+              bg="white"
               rounded="2xl"
               display="flex"
               alignItems="center"
               justifyContent="center"
               shadow="2xl"
               borderWidth="1px"
-              borderColor="whiteAlpha.200"
+              borderColor="whiteAlpha.300"
+              p="2"
             >
-              <Icon color="white" fontSize="4xl">
-                <LuPlane />
-              </Icon>
+              <Image
+                src="/logo-kemenhub.webp"
+                alt="Logo Kementerian Perhubungan"
+                w="full"
+                h="full"
+                objectFit="contain"
+              />
             </Box>
 
             <Stack gap="2" textAlign="center">
@@ -167,7 +172,7 @@ export default function LoginPage() {
                 borderRadius="full"
                 fontSize="xs"
               >
-                DIREKTORAT KEAMANAN PENERBANGAN
+                DIREKTORAT BANDAR UDARA
               </Badge>
               <Heading
                 fontSize="3xl"
@@ -229,15 +234,23 @@ export default function LoginPage() {
               <Box
                 w="10"
                 h="10"
-                bg="blue.600"
+                bg="white"
                 rounded="xl"
                 display="flex"
                 alignItems="center"
                 justifyContent="center"
+                borderWidth="1px"
+                borderColor="gray.200"
+                shadow="xs"
+                p="1"
               >
-                <Icon color="white" fontSize="lg">
-                  <LuPlane />
-                </Icon>
+                <Image
+                  src="/logo-kemenhub.webp"
+                  alt="Logo Kementerian Perhubungan"
+                  w="full"
+                  h="full"
+                  objectFit="contain"
+                />
               </Box>
               <Stack gap="0">
                 <Text fontWeight="bold" fontSize="lg" color="gray.900" lineHeight="short">

@@ -50,6 +50,7 @@ function collectActiveFileIds(): Set<string> {
     }
     for (const hasil of rep.hasilPeserta ?? []) {
       addFileMetaId(active, hasil.evidenFile)
+      addFileMetaId(active, hasil.videoPraktikFile)
       addFileMetaId(active, hasil.sertifikatFile)
     }
   }
@@ -60,6 +61,7 @@ function collectActiveFileIds(): Set<string> {
   )
   for (const cert of verifiedCerts) {
     addFileMetaId(active, cert.evidenFile)
+    addFileMetaId(active, cert.videoPraktikFile)
     addFileMetaId(active, cert.sertifikatFile)
     for (const doc of Object.values(cert.berkas ?? {})) {
       addFileMetaId(active, doc)

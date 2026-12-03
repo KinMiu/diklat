@@ -77,12 +77,18 @@ export const PARTICIPANT_BERKAS_LIST: readonly BerkasRequirement[] = [
 
 export const MAX_PDF_SIZE_BYTES = 5 * 1024 * 1024 // 5 MB
 export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024 // 5 MB
+export const MAX_VIDEO_SIZE_BYTES = 50 * 1024 * 1024 // 50 MB
 
 export const ALLOWED_PDF_MIME = ["application/pdf"] as const
 export const ALLOWED_IMAGE_MIME = ["image/jpeg", "image/png", "image/webp"] as const
 export const ALLOWED_PHOTO_OR_PDF_MIME = [
   ...ALLOWED_IMAGE_MIME,
   ...ALLOWED_PDF_MIME,
+] as const
+export const ALLOWED_VIDEO_MIME = [
+  "video/mp4",
+  "video/webm",
+  "video/quicktime",
 ] as const
 
 export const PENDIDIKAN_OPTIONS = [

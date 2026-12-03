@@ -99,6 +99,11 @@ export function FilePreviewModal({ file, title, onClose }: FilePreviewModalProps
   const isImage =
     resolvedMime.startsWith("image/") || (file?.mimeType ?? "").startsWith("image/")
 
+  const isVideo =
+    resolvedMime.startsWith("video/") ||
+    (file?.mimeType ?? "").startsWith("video/") ||
+    /\.(mp4|webm|mov)$/i.test(file?.name ?? "")
+
   const handleDownload = () => {
     if (!objectUrl || !file) return
     const a = document.createElement("a")
@@ -200,7 +205,23 @@ export function FilePreviewModal({ file, title, onClose }: FilePreviewModalProps
             </Center>
           )}
 
-          {!loading && objectUrl && !isPdf && !isImage && (
+          {!loading && objectUrl && !isPdf && !isImage && isVideo && (
+            <Box bg="black" rounded="xl" overflow="hidden" w="full">
+              <video
+                src={objectUrl}
+                controls
+                playsInline
+                style={{
+                  width: "100%",
+                  maxHeight: "68vh",
+                  display: "block",
+                  backgroundColor: "#000",
+                }}
+              />
+            </Box>
+          )}
+
+          {!loading && objectUrl && !isPdf && !isImage && !isVideo && (
             <Center h="36vh">
               <Stack align="center" gap="3">
                 <Text fontSize="sm" color="gray.600">

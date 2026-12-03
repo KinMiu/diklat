@@ -18,7 +18,13 @@ export interface DummyImageSpec {
   accentColor?: string
 }
 
-export type DummyAssetSpec = DummyPdfSpec | DummyImageSpec
+export interface DummyVideoSpec {
+  kind: "video"
+  title: string
+  subtitle: string
+}
+
+export type DummyAssetSpec = DummyPdfSpec | DummyImageSpec | DummyVideoSpec
 
 /**
  * Menghasilkan file PDF valid nyata menggunakan jsPDF untuk data demo
@@ -282,9 +288,149 @@ export async function generateDummyImageBlob(spec: DummyImageSpec): Promise<Blob
   })
 }
 
+export async function generateDummyVideoBlob(spec: DummyVideoSpec): Promise<Blob> {
+  const fallbackImage = () =>
+    generateDummyImageBlob({
+      kind: "image",
+      variant: "dokumentasi",
+      title: spec.title,
+      subtitle: spec.subtitle,
+    })
+
+  if (
+    typeof document === "undefined" ||
+    typeof MediaRecorder === "undefined"
+  ) {
+    return fallbackImage()
+  }
+
+  const canvas = document.createElement("canvas")
+  canvas.width = 640
+  canvas.height = 360
+
+  const ctx = canvas.getContext("2d")
+  if (!ctx || typeof canvas.captureStream !== "function") {
+    return fallbackImage()
+  }
+
+  const mimeCandidates = [
+    "video/webm;codecs=vp9",
+    "video/webm;codecs=vp8",
+    "video/webm",
+  ]
+  const supportedMime =
+    mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) ?? "video/webm"
+
+  const drawFrame = (progress: number) => {
+    const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height)
+    grad.addColorStop(0, "#050c1f")
+    grad.addColorStop(0.6, "#0f2847")
+    grad.addColorStop(1, "#1d4ed8")
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+    // Bingkai area praktik
+    ctx.strokeStyle = "rgba(255,255,255,0.16)"
+    ctx.lineWidth = 2
+    ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48)
+
+    // Indikator REC
+    ctx.fillStyle = "#ef4444"
+    ctx.beginPath()
+    ctx.arc(54, 54, 7, 0, Math.PI * 2)
+    ctx.fill()
+
+    ctx.fillStyle = "#ffffff"
+    ctx.font = "bold 14px Arial"
+    ctx.textAlign = "left"
+    ctx.fillText("SIMULASI VIDEO UJIAN PRAKTIK", 70, 59)
+
+    // Judul & subjudul
+    ctx.textAlign = "center"
+    ctx.fillStyle = "#fb923c"
+    ctx.font = "bold 15px Arial"
+    ctx.fillText("DIREKTORAT BANDAR UDARA", canvas.width / 2, 130)
+
+    ctx.fillStyle = "#ffffff"
+    ctx.font = "bold 24px Arial"
+    ctx.fillText(spec.title.slice(0, 38), canvas.width / 2, 175)
+
+    ctx.fillStyle = "#bfdbfe"
+    ctx.font = "16px Arial"
+    ctx.fillText(spec.subtitle.slice(0, 50), canvas.width / 2, 208)
+
+    // Progress bar animasi
+    const barW = 420
+    const barX = (canvas.width - barW) / 2
+    const barY = 265
+    ctx.fillStyle = "rgba(255,255,255,0.2)"
+    ctx.fillRect(barX, barY, barW, 10)
+    ctx.fillStyle = "#38bdf8"
+    ctx.fillRect(barX, barY, Math.max(12, barW * progress), 10)
+
+    ctx.fillStyle = "#cbd5e1"
+    ctx.font = "12px monospace"
+    ctx.fillText(
+      `00:00.${String(Math.floor(progress * 9)).padStart(1, "0")} / 00:01.0`,
+      canvas.width / 2,
+      298,
+    )
+  }
+
+  return await new Promise<Blob>((resolve) => {
+    try {
+      const stream = canvas.captureStream(24)
+      const recorder = new MediaRecorder(stream, { mimeType: supportedMime })
+      const chunks: BlobPart[] = []
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) {
+          chunks.push(ev.data)
+        }
+      }
+
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop())
+        if (chunks.length === 0) {
+          void fallbackImage().then(resolve)
+          return
+        }
+        resolve(new Blob(chunks, { type: "video/webm" }))
+      }
+
+      recorder.onerror = () => {
+        stream.getTracks().forEach((t) => t.stop())
+        void fallbackImage().then(resolve)
+      }
+
+      drawFrame(0)
+      recorder.start(150)
+
+      const start = performance.now()
+      const durationMs = 900
+      const interval = window.setInterval(() => {
+        const elapsed = performance.now() - start
+        const progress = Math.min(1, elapsed / durationMs)
+        drawFrame(progress)
+        if (elapsed >= durationMs) {
+          window.clearInterval(interval)
+          if (recorder.state !== "inactive") {
+            recorder.stop()
+          }
+        }
+      }, 60)
+    } catch {
+      void fallbackImage().then(resolve)
+    }
+  })
+}
+
 export async function generateDummyAssetBlob(spec: DummyAssetSpec): Promise<Blob> {
   if (spec.kind === "pdf") {
     return await generateDummyPdfBlob(spec)
+  }
+  if (spec.kind === "video") {
+    return await generateDummyVideoBlob(spec)
   }
   return generateDummyImageBlob(spec)
 }

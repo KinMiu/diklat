@@ -1,6 +1,6 @@
 import { Box, Button, HStack, Icon, Stack, Text } from "@chakra-ui/react"
 import { useRef, useState } from "react"
-import { LuEye, LuFileText, LuTrash2, LuUpload } from "react-icons/lu"
+import { LuEye, LuFileText, LuTrash2, LuUpload, LuVideo } from "react-icons/lu"
 import { toaster } from "@/components/ui/toaster"
 import { saveFile } from "@/storage/fileStore"
 import type { StoredFileMeta } from "@/types/domain"
@@ -40,7 +40,9 @@ export function FileUploadField({
       ? ".pdf,application/pdf"
       : kind === "image"
         ? ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-        : ".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
+        : kind === "video"
+          ? ".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime"
+          : ".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
 
   const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -75,7 +77,7 @@ export function FileUploadField({
   }
 
   return (
-    <Stack gap="1.5" w="full">
+    <Stack gap="1.5" w="full" minW="0">
       {label && (
         <Text fontSize={compact ? "xs" : "sm"} fontWeight="semibold" color="gray.700">
           {label}
@@ -100,6 +102,8 @@ export function FileUploadField({
         <HStack
           justify="space-between"
           gap="2"
+          w="full"
+          minW="0"
           px={compact ? "3" : "4"}
           py={compact ? "2" : "3"}
           bg="blue.50"
@@ -107,16 +111,16 @@ export function FileUploadField({
           borderColor={errorText ? "red.400" : "blue.200"}
           borderRadius="xl"
         >
-          <HStack gap="2.5" minW="0" flex="1">
+          <HStack gap="2.5" minW="0" flex="1" overflow="hidden">
             <Icon color="blue.600" fontSize={compact ? "md" : "lg"} flexShrink={0}>
-              <LuFileText />
+              {kind === "video" ? <LuVideo /> : <LuFileText />}
             </Icon>
-            <Stack gap="0" minW="0">
+            <Stack gap="0" minW="0" flex="1">
               <Text
                 fontSize={compact ? "xs" : "sm"}
                 fontWeight="semibold"
                 color="gray.800"
-                lineClamp={1}
+                truncate
               >
                 {value.name}
               </Text>
@@ -194,7 +198,9 @@ export function FileUploadField({
                   ? "Khusus format PDF (.pdf), maks. 5 MB"
                   : kind === "image"
                     ? "Format JPG / PNG / WebP, maks. 5 MB"
-                    : "Format JPG / PNG / WebP atau PDF, maks. 5 MB"}
+                    : kind === "video"
+                      ? "Format MP4 / WebM / MOV, maks. 50 MB"
+                      : "Format JPG / PNG / WebP atau PDF, maks. 5 MB"}
               </Text>
             </Stack>
           </HStack>

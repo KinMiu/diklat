@@ -68,6 +68,26 @@ function seedPdf(
   }
 }
 
+function seedVideo(
+  id: string,
+  fileName: string,
+  title: string,
+  subtitle: string,
+): StoredFileMeta {
+  registerSeedFileSpec(id, fileName, {
+    kind: "video",
+    title,
+    subtitle,
+  })
+  return {
+    id,
+    name: fileName,
+    mimeType: "video/webm",
+    size: 524288,
+    uploadedAt: new Date().toISOString(),
+  }
+}
+
 function seedImage(
   id: string,
   fileName: string,
@@ -658,13 +678,16 @@ export function buildSeedDataset(): SeedDataset {
   ]
 
   const examReport3Scores1: Record<string, number> = {
-    k1: 88, k2: 86, k3: 89, k4: 87, k5: 88, k6: 86, k7: 90, k8: 88, k9: 89, k10: 87,
+    ujian_tulis: 86,
+    ujian_praktik: 90,
   }
   const examReport3Scores2: Record<string, number> = {
-    k1: 84, k2: 85, k3: 86, k4: 88, k5: 83, k6: 85, k7: 87, k8: 86, k9: 85, k10: 86,
+    ujian_tulis: 84,
+    ujian_praktik: 88,
   }
   const examReport3Scores3: Record<string, number> = {
-    k1: 82, k2: 81, k3: 84, k4: 85, k5: 82, k6: 83, k7: 84, k8: 85, k9: 83, k10: 84,
+    ujian_tulis: 80,
+    ujian_praktik: 86,
   }
 
   const examReport3Hasil: ParticipantExamResult[] = [
@@ -679,8 +702,8 @@ export function buildSeedDataset(): SeedDataset {
       evidenFile: seedPdf(
         "seed-eviden-3-1",
         "Eviden_Ujian_Dimas_Setiawan.pdf",
-        "Eviden Ujian Komprehensif",
-        "LEMBAR EVIDEN PENILAIAN UJIAN KOMPREHENSIF",
+        "Eviden Ujian Tulis",
+        "LEMBAR EVIDEN PENILAIAN UJIAN TULIS",
         "Dimas Setiawan",
         [
           { label: "NIK", value: "3174011803960001" },
@@ -688,6 +711,12 @@ export function buildSeedDataset(): SeedDataset {
           { label: "Nilai Akhir", value: calculateAverageScore(examReport3Scores1).toFixed(2) },
           { label: "Keputusan", value: "LULUS UJIAN KOMPREHENSIF" },
         ],
+      ),
+      videoPraktikFile: seedVideo(
+        "seed-video-3-1",
+        "Video_Praktik_Dimas_Setiawan.webm",
+        "Video Ujian Praktik — Dimas Setiawan",
+        "Screener / Junior AVSEC · Batch 21",
       ),
       sertifikatFile: seedPdf(
         "seed-cert-3-1",
@@ -715,8 +744,8 @@ export function buildSeedDataset(): SeedDataset {
       evidenFile: seedPdf(
         "seed-eviden-3-2",
         "Eviden_Ujian_Anisa_Putri.pdf",
-        "Eviden Ujian Komprehensif",
-        "LEMBAR EVIDEN PENILAIAN UJIAN KOMPREHENSIF",
+        "Eviden Ujian Tulis",
+        "LEMBAR EVIDEN PENILAIAN UJIAN TULIS",
         "Anisa Putri",
         [
           { label: "NIK", value: "3174012506970002" },
@@ -724,6 +753,12 @@ export function buildSeedDataset(): SeedDataset {
           { label: "Nilai Akhir", value: calculateAverageScore(examReport3Scores2).toFixed(2) },
           { label: "Keputusan", value: "LULUS UJIAN KOMPREHENSIF" },
         ],
+      ),
+      videoPraktikFile: seedVideo(
+        "seed-video-3-2",
+        "Video_Praktik_Anisa_Putri.webm",
+        "Video Ujian Praktik — Anisa Putri",
+        "Screener / Junior AVSEC · Batch 21",
       ),
       sertifikatFile: seedPdf(
         "seed-cert-3-2",
@@ -751,8 +786,8 @@ export function buildSeedDataset(): SeedDataset {
       evidenFile: seedPdf(
         "seed-eviden-3-3",
         "Eviden_Ujian_Fajar_Nugroho.pdf",
-        "Eviden Ujian Komprehensif",
-        "LEMBAR EVIDEN PENILAIAN UJIAN KOMPREHENSIF",
+        "Eviden Ujian Tulis",
+        "LEMBAR EVIDEN PENILAIAN UJIAN TULIS",
         "Fajar Nugroho",
         [
           { label: "NIK", value: "3174011009980003" },
@@ -760,6 +795,12 @@ export function buildSeedDataset(): SeedDataset {
           { label: "Nilai Akhir", value: calculateAverageScore(examReport3Scores3).toFixed(2) },
           { label: "Keputusan", value: "LULUS UJIAN KOMPREHENSIF" },
         ],
+      ),
+      videoPraktikFile: seedVideo(
+        "seed-video-3-3",
+        "Video_Praktik_Fajar_Nugroho.webm",
+        "Video Ujian Praktik — Fajar Nugroho",
+        "Screener / Junior AVSEC · Batch 21",
       ),
       sertifikatFile: seedPdf(
         "seed-cert-3-3",
@@ -961,13 +1002,16 @@ export function buildSeedDataset(): SeedDataset {
   }
 
   const examReport4Scores1: Record<string, number> = {
-    k1: 88, k2: 87, k3: 86, k4: 90, k5: 88, k6: 86, k7: 89, k8: 90, k9: 88, k10: 88,
+    ujian_tulis: 86,
+    ujian_praktik: 90,
   }
   const examReport4Scores2: Record<string, number> = {
-    k1: 84, k2: 83, k3: 85, k4: 86, k5: 82, k6: 84, k7: 85, k8: 86, k9: 83, k10: 84,
+    ujian_tulis: 84,
+    ujian_praktik: 86,
   }
   const examReport4Scores3: Record<string, number> = {
-    k1: 62, k2: 65, k3: 60, k4: 64, k5: 66, k6: 58, k7: 63, k8: 65, k9: 61, k10: 64,
+    ujian_tulis: 58,
+    ujian_praktik: 62,
   }
 
   const certNumber4_1 = `CERT-AVSEC-${currentYear}-0001`
@@ -1052,6 +1096,27 @@ export function buildSeedDataset(): SeedDataset {
     ],
   )
 
+  const videoFile4_1 = seedVideo(
+    "seed-video-4-1",
+    "Video_Praktik_Rahmat_Hidayat.webm",
+    "Video Ujian Praktik — Rahmat Hidayat",
+    "Basic AVSEC · Batch 102",
+  )
+
+  const videoFile4_2 = seedVideo(
+    "seed-video-4-2",
+    "Video_Praktik_Nurul_Aini.webm",
+    "Video Ujian Praktik — Nurul Aini",
+    "Basic AVSEC · Batch 102",
+  )
+
+  const videoFile4_3 = seedVideo(
+    "seed-video-4-3",
+    "Video_Praktik_Bagus_Kurniawan.webm",
+    "Video Ujian Praktik — Bagus Kurniawan",
+    "Basic AVSEC · Batch 102",
+  )
+
   const examReport4Hasil: ParticipantExamResult[] = [
     {
       participantId: "part-4-1",
@@ -1062,6 +1127,7 @@ export function buildSeedDataset(): SeedDataset {
       statusKelulusan: "lulus",
       nomorSertifikat: certNumber4_1,
       evidenFile: evidenFile4_1,
+      videoPraktikFile: videoFile4_1,
       sertifikatFile: certFile4_1,
     },
     {
@@ -1073,6 +1139,7 @@ export function buildSeedDataset(): SeedDataset {
       statusKelulusan: "lulus",
       nomorSertifikat: certNumber4_2,
       evidenFile: evidenFile4_2,
+      videoPraktikFile: videoFile4_2,
       sertifikatFile: certFile4_2,
     },
     {
@@ -1084,6 +1151,7 @@ export function buildSeedDataset(): SeedDataset {
       statusKelulusan: "tidak_lulus",
       nomorSertifikat: undefined,
       evidenFile: evidenFile4_3,
+      videoPraktikFile: videoFile4_3,
       sertifikatFile: undefined,
     },
   ]
@@ -1134,6 +1202,7 @@ export function buildSeedDataset(): SeedDataset {
   const verifiedCertificates: VerifiedCertificateRecord[] = [
     {
       id: "vcert-demo-4-1",
+      certificateUuid: "8c4f1a20-7b3d-4e91-a612-10b9e5f34a01",
       nomorSertifikat: certNumber4_1,
       nik: p1.nik,
       namaLengkap: p1.namaLengkap,
@@ -1161,6 +1230,7 @@ export function buildSeedDataset(): SeedDataset {
       nilaiAkhir: calculateAverageScore(examReport4Scores1),
       statusKelulusan: "lulus",
       evidenFile: evidenFile4_1,
+      videoPraktikFile: videoFile4_1,
       sertifikatFile: certFile4_1,
       tanggalTerbit: tanggalTerbit4,
       berlakuHingga: berlakuHingga4,
@@ -1169,6 +1239,7 @@ export function buildSeedDataset(): SeedDataset {
     },
     {
       id: "vcert-demo-4-2",
+      certificateUuid: "3e9b7d42-1c5a-4f83-9d21-64a8c2e07b02",
       nomorSertifikat: certNumber4_2,
       nik: p2.nik,
       namaLengkap: p2.namaLengkap,
@@ -1196,6 +1267,7 @@ export function buildSeedDataset(): SeedDataset {
       nilaiAkhir: calculateAverageScore(examReport4Scores2),
       statusKelulusan: "lulus",
       evidenFile: evidenFile4_2,
+      videoPraktikFile: videoFile4_2,
       sertifikatFile: certFile4_2,
       tanggalTerbit: tanggalTerbit4,
       berlakuHingga: berlakuHingga4,

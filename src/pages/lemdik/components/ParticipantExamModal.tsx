@@ -26,7 +26,7 @@ import { toaster } from "@/components/ui/toaster"
 import { KEWENANGAN_SHORT_CODE, type Kewenangan } from "@/constants/kewenangan"
 import {
   calculateAverageScore,
-  KRITERIA_PENILAIAN,
+  getExamScoreBreakdown,
   PASSING_SCORE_THRESHOLD,
 } from "@/constants/penilaian"
 import type { ParticipantExamResult } from "@/types/domain"
@@ -64,27 +64,68 @@ function ParticipantExamModalContent({
 }: Omit<ParticipantExamModalProps, "result"> & {
   result: ParticipantExamResult
 }) {
-  const [draft, setDraft] = useState<ParticipantExamResult>(() =>
-    structuredClone(result),
-  )
+  const [draft, setDraft] = useState<ParticipantExamResult>(() => {
+    const cloned = structuredClone(result)
+    const breakdown = getExamScoreBreakdown(cloned.scores)
+    return {
+      ...cloned,
+      scores: {
+        ujian_tulis: breakdown.ujianTulis,
+        ujian_praktik: breakdown.ujianPraktik,
+      },
+    }
+  })
+  const [scoreInputs, setScoreInputs] = useState<{
+    ujian_tulis: string
+    ujian_praktik: string
+  }>(() => {
+    const breakdown = getExamScoreBreakdown(result.scores)
+    return {
+      ujian_tulis: String(breakdown.ujianTulis),
+      ujian_praktik: String(breakdown.ujianPraktik),
+    }
+  })
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const liveAverage = calculateAverageScore(draft.scores)
   const shortCode = KEWENANGAN_SHORT_CODE[programDiklat] ?? "DIKLAT"
   const year = new Date().getFullYear()
 
-  const handleScoreChange = (criterionId: string, rawVal: string) => {
-    const parsed = rawVal === "" ? 0 : Number(rawVal)
-    const clamped = Number.isNaN(parsed) ? 0 : Math.min(100, Math.max(0, parsed))
+  const handleScoreChange = (criterionId: "ujian_tulis" | "ujian_praktik", rawVal: string) => {
+    const digitsOnly = rawVal.replace(/[^\d]/g, "")
+    if (digitsOnly === "") {
+      setScoreInputs((prev) => ({ ...prev, [criterionId]: "" }))
+      setDraft((prev) => {
+        if (!prev) return prev
+        const nextScores = { ...prev.scores, [criterionId]: 0 }
+        return {
+          ...prev,
+          scores: nextScores,
+          nilaiAkhir: calculateAverageScore(nextScores),
+        }
+      })
+      setErrors((prev) => ({ ...prev, [criterionId]: "" }))
+      return
+    }
+
+    const normalizedNum = Math.min(100, Math.max(0, Number(digitsOnly)))
+    setScoreInputs((prev) => ({ ...prev, [criterionId]: String(normalizedNum) }))
     setDraft((prev) => {
       if (!prev) return prev
-      const nextScores = { ...prev.scores, [criterionId]: clamped }
+      const nextScores = { ...prev.scores, [criterionId]: normalizedNum }
       return {
         ...prev,
         scores: nextScores,
         nilaiAkhir: calculateAverageScore(nextScores),
       }
     })
+    setErrors((prev) => ({ ...prev, [criterionId]: "" }))
+  }
+
+  const handleScoreBlur = (criterionId: "ujian_tulis" | "ujian_praktik") => {
+    if (scoreInputs[criterionId] === "") {
+      setScoreInputs((prev) => ({ ...prev, [criterionId]: "0" }))
+    }
   }
 
   const handleSave = () => {
@@ -93,14 +134,19 @@ function ParticipantExamModalContent({
       return
     }
     const e: Record<string, string> = {}
-    for (const c of KRITERIA_PENILAIAN) {
-      const val = Number(draft.scores[c.id])
-      if (!isValidScore(val)) {
-        e[c.id] = "Nilai harus 0–100"
-      }
+    const tulisVal = Number(draft.scores.ujian_tulis)
+    const praktikVal = Number(draft.scores.ujian_praktik)
+    if (!isValidScore(tulisVal)) {
+      e.ujian_tulis = "Nilai Ujian Tulis harus antara 0–100."
+    }
+    if (!isValidScore(praktikVal)) {
+      e.ujian_praktik = "Nilai Ujian Praktik harus antara 0–100."
     }
     if (!draft.evidenFile) {
-      e.evidenFile = "File Eviden (.pdf) wajib diunggah."
+      e.evidenFile = "File Eviden Ujian Tulis (.pdf) wajib diunggah."
+    }
+    if (!draft.videoPraktikFile) {
+      e.videoPraktikFile = "File Video Ujian Praktik (.mp4 / .webm / .mov) wajib diunggah."
     }
     if (draft.statusKelulusan === "lulus") {
       if (!draft.nomorSertifikat?.trim()) {
@@ -115,13 +161,18 @@ function ParticipantExamModalContent({
     if (Object.keys(e).length > 0) {
       toaster.error({
         title: "Data nilai / berkas belum lengkap",
-        description: "Periksa kembali 10 kriteria penilaian, eviden, dan berkas sertifikat.",
+        description:
+          "Periksa kembali Nilai Ujian Tulis, Nilai Ujian Praktik, Eviden Tulis (PDF), Video Praktik, dan berkas sertifikat.",
       })
       return
     }
 
     onSave({
       ...draft,
+      scores: {
+        ujian_tulis: tulisVal,
+        ujian_praktik: praktikVal,
+      },
       nilaiAkhir: liveAverage,
       nomorSertifikat: draft.nomorSertifikat?.trim() || undefined,
     })
@@ -152,7 +203,7 @@ function ParticipantExamModalContent({
 
         <DialogBody py="5" maxH="76vh" overflowY="auto">
           <Stack gap="6">
-            {/* Ringkasan Nilai Rata-Rata Live */}
+            {/* Ringkasan Nilai Akhir Live (50% Tulis + 50% Praktik) */}
             <HStack
               justify="space-between"
               bg="blue.50"
@@ -165,7 +216,7 @@ function ParticipantExamModalContent({
             >
               <Stack gap="0">
                 <Text fontSize="xs" fontWeight="bold" color="blue.700">
-                  NILAI RATA-RATA / NILAI AKHIR (OTOMATIS)
+                  NILAI AKHIR (50% UJIAN TULIS + 50% UJIAN PRAKTIK)
                 </Text>
                 <Text fontSize="3xl" fontWeight="black" color="blue.900">
                   {liveAverage.toFixed(2)}
@@ -178,55 +229,135 @@ function ParticipantExamModalContent({
                 px="3.5"
               >
                 {liveAverage >= PASSING_SCORE_THRESHOLD
-                  ? `Memenuhi Ambang Batas (>= ${PASSING_SCORE_THRESHOLD})`
-                  : `Di bawah Ambang Batas (< ${PASSING_SCORE_THRESHOLD})`}
+                  ? `Memenuhi KKM (>= ${PASSING_SCORE_THRESHOLD})`
+                  : `Di bawah KKM (< ${PASSING_SCORE_THRESHOLD})`}
               </Badge>
             </HStack>
 
-            {/* 10 Kriteria Penilaian */}
-            <Stack gap="3">
-              <Text fontSize="xs" fontWeight="bold" color="gray.600" textTransform="uppercase">
-                Daftar 10 Kriteria Penilaian (Skor 0 – 100)
-              </Text>
-              <Grid templateColumns={{ base: "1fr", md: "1fr 1fr" }} gap="3">
-                {KRITERIA_PENILAIAN.map((item) => (
-                  <Box
-                    key={item.id}
-                    p="3"
-                    bg="gray.50"
-                    borderWidth="1px"
-                    borderColor={errors[item.id] ? "red.300" : "gray.200"}
-                    rounded="xl"
+            {/* 2 Komponen Penilaian Utama */}
+            <Grid templateColumns={{ base: "1fr", md: "repeat(2, minmax(0, 1fr))" }} gap="4">
+              {/* Bagian 1: Ujian Tulis */}
+              <Box
+                p="4"
+                minW="0"
+                bg="gray.50"
+                borderWidth="1px"
+                borderColor={errors.ujian_tulis || errors.evidenFile ? "red.300" : "gray.200"}
+                rounded="xl"
+              >
+                <Stack gap="4">
+                  <HStack justify="space-between" align="center">
+                    <Text fontSize="sm" fontWeight="bold" color="gray.900">
+                      1. Ujian Tulis
+                    </Text>
+                    <Badge colorPalette="blue" variant="subtle" borderRadius="full">
+                      Bobot 50%
+                    </Badge>
+                  </HStack>
+
+                  <Field
+                    label="Nilai Ujian Tulis (0–100)"
+                    required
+                    errorText={errors.ujian_tulis}
+                    invalid={!!errors.ujian_tulis}
                   >
-                    <HStack justify="space-between" align="center" gap="3">
-                      <Stack gap="0.5" flex="1">
-                        <Text fontSize="xs" fontWeight="bold" color="gray.800">
-                          {item.number}. {item.label}
-                        </Text>
-                        <Text fontSize="2xs" color="gray.500" lineClamp={2}>
-                          {item.description}
-                        </Text>
-                      </Stack>
-                      <Input
-                        type="number"
-                        min={0}
-                        max={100}
-                        step={1}
-                        size="sm"
-                        w="20"
-                        bg="white"
-                        textAlign="center"
-                        fontWeight="bold"
-                        disabled={readOnly}
-                        value={draft.scores[item.id] ?? 0}
-                        onChange={(e) => handleScoreChange(item.id, e.target.value)}
-                        aria-label={`Nilai ${item.label}`}
-                      />
-                    </HStack>
-                  </Box>
-                ))}
-              </Grid>
-            </Stack>
+                    <Input
+                      type="text"
+                      inputMode="numeric"
+                      bg="white"
+                      fontWeight="bold"
+                      disabled={readOnly}
+                      value={scoreInputs.ujian_tulis}
+                      onFocus={(e) => {
+                        if (!readOnly && e.currentTarget.value === "0") {
+                          e.currentTarget.select()
+                        }
+                      }}
+                      onBlur={() => handleScoreBlur("ujian_tulis")}
+                      onChange={(e) => handleScoreChange("ujian_tulis", e.target.value)}
+                      aria-label="Nilai Ujian Tulis"
+                    />
+                  </Field>
+
+                  <FileUploadField
+                    label="Eviden Ujian Tulis (PDF)"
+                    required
+                    kind="pdf"
+                    compact
+                    disabled={readOnly}
+                    value={draft.evidenFile}
+                    onChange={(meta) => {
+                      setDraft((prev) => (prev ? { ...prev, evidenFile: meta } : prev))
+                      setErrors((prev) => ({ ...prev, evidenFile: "" }))
+                    }}
+                    errorText={errors.evidenFile}
+                    helperText="Lembar jawaban / berita acara ujian tulis dalam format PDF (maks. 5 MB)."
+                  />
+                </Stack>
+              </Box>
+
+              {/* Bagian 2: Ujian Praktik */}
+              <Box
+                p="4"
+                minW="0"
+                bg="gray.50"
+                borderWidth="1px"
+                borderColor={
+                  errors.ujian_praktik || errors.videoPraktikFile ? "red.300" : "gray.200"
+                }
+                rounded="xl"
+              >
+                <Stack gap="4">
+                  <HStack justify="space-between" align="center">
+                    <Text fontSize="sm" fontWeight="bold" color="gray.900">
+                      2. Ujian Praktik
+                    </Text>
+                    <Badge colorPalette="purple" variant="subtle" borderRadius="full">
+                      Bobot 50%
+                    </Badge>
+                  </HStack>
+
+                  <Field
+                    label="Nilai Ujian Praktik (0–100)"
+                    required
+                    errorText={errors.ujian_praktik}
+                    invalid={!!errors.ujian_praktik}
+                  >
+                    <Input
+                      type="text"
+                      inputMode="numeric"
+                      bg="white"
+                      fontWeight="bold"
+                      disabled={readOnly}
+                      value={scoreInputs.ujian_praktik}
+                      onFocus={(e) => {
+                        if (!readOnly && e.currentTarget.value === "0") {
+                          e.currentTarget.select()
+                        }
+                      }}
+                      onBlur={() => handleScoreBlur("ujian_praktik")}
+                      onChange={(e) => handleScoreChange("ujian_praktik", e.target.value)}
+                      aria-label="Nilai Ujian Praktik"
+                    />
+                  </Field>
+
+                  <FileUploadField
+                    label="Video Ujian Praktik (MP4 / WebM / MOV)"
+                    required
+                    kind="video"
+                    compact
+                    disabled={readOnly}
+                    value={draft.videoPraktikFile}
+                    onChange={(meta) => {
+                      setDraft((prev) => (prev ? { ...prev, videoPraktikFile: meta } : prev))
+                      setErrors((prev) => ({ ...prev, videoPraktikFile: "" }))
+                    }}
+                    errorText={errors.videoPraktikFile}
+                    helperText="Rekaman video unjuk kerja ujian praktik peserta (maks. 50 MB)."
+                  />
+                </Stack>
+              </Box>
+            </Grid>
 
             <Separator />
 
@@ -261,28 +392,13 @@ function ParticipantExamModalContent({
               </RadioGroup>
               {draft.statusKelulusan === "lulus" && liveAverage < PASSING_SCORE_THRESHOLD && (
                 <Text fontSize="xs" color="orange.700">
-                  Perhatian: Nilai rata-rata berada di bawah {PASSING_SCORE_THRESHOLD}, pastikan keputusan
+                  Perhatian: Nilai akhir berada di bawah {PASSING_SCORE_THRESHOLD}, pastikan keputusan
                   kelulusan sesuai berita acara ujian.
                 </Text>
               )}
             </Stack>
 
             <Separator />
-
-            {/* Eviden PDF */}
-            <FileUploadField
-              label="Upload Eviden Ujian Komprehensif (PDF)"
-              required
-              kind="pdf"
-              disabled={readOnly}
-              value={draft.evidenFile}
-              onChange={(meta) => {
-                setDraft((prev) => (prev ? { ...prev, evidenFile: meta } : prev))
-                setErrors((prev) => ({ ...prev, evidenFile: "" }))
-              }}
-              errorText={errors.evidenFile}
-              helperText="Lembar penilaian/berita acara ujian peserta dalam format PDF."
-            />
 
             {/* Sertifikat Kompetensi (Wajib bila Lulus) */}
             <Box

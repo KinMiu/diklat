@@ -63,19 +63,40 @@ export function generateNomorPermohonan(indexSeed?: number): string {
   return `REQ-${ym}-${rand}`
 }
 
-export function buildCertificateQrValue(nomorSertifikat: string): string {
-  const clean = nomorSertifikat.trim()
+export const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+export const UUID_MATCH_REGEX =
+  /[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i
+
+/**
+ * Menghasilkan UUID v4 acak yang valid.
+ */
+export function generateUuidV4(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID()
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0
+    const v = c === "x" ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
+
+export function buildCertificateQrValue(certificateIdentifier: string): string {
+  const clean = certificateIdentifier.trim()
   if (typeof window === "undefined") return clean
-  return `${window.location.origin}${window.location.pathname}#/cek-sertifikat?nomor=${encodeURIComponent(clean)}`
+  return `${window.location.origin}${window.location.pathname}#/cek-sertifikat?id=${encodeURIComponent(clean)}`
 }
 
 /**
- * Mengekstrak nomor sertifikat dari payload QR Code:
- * - URL penuh / HashRouter URL (misal https://.../#/cek-sertifikat?nomor=CERT-AVSEC-2026-0001)
- * - JSON string (misal {"nomorSertifikat":"CERT-AVSEC-2026-0001"})
+ * Mengekstrak identifier sertifikat (UUID v4 atau nomor sertifikat) dari payload QR Code:
+ * - URL penuh / HashRouter URL (misal https://.../#/cek-sertifikat?id=<UUID> atau ?nomor=CERT-...)
+ * - JSON string (misal {"id":"...", "certificateUuid":"...", "nomorSertifikat":"..."})
+ * - String UUID v4 langsung
  * - String nomor sertifikat langsung (misal CERT-AVSEC-2026-0001)
  */
-export function extractCertificateNumberFromQr(rawValue: string): string {
+export function extractCertificateIdentifierFromQr(rawValue: string): string {
   const trimmed = rawValue.trim()
   if (!trimmed) return ""
 
@@ -84,7 +105,13 @@ export function extractCertificateNumberFromQr(rawValue: string): string {
     try {
       const parsed = JSON.parse(trimmed) as Record<string, unknown>
       const candidate =
-        parsed.nomorSertifikat ?? parsed.nomor ?? parsed.certificateNumber ?? parsed.cert
+        parsed.id ??
+        parsed.certificateUuid ??
+        parsed.uuid ??
+        parsed.nomorSertifikat ??
+        parsed.nomor ??
+        parsed.certificateNumber ??
+        parsed.cert
       if (typeof candidate === "string" && candidate.trim()) {
         return candidate.trim()
       }
@@ -93,12 +120,15 @@ export function extractCertificateNumberFromQr(rawValue: string): string {
     }
   }
 
-  // Cek query param baik sebelum maupun setelah hash (#/cek-sertifikat?nomor=...)
+  // Cek query param baik sebelum maupun setelah hash (#/cek-sertifikat?id=... atau ?nomor=...)
   const queryIndex = trimmed.indexOf("?")
   if (queryIndex !== -1) {
     const queryStr = trimmed.slice(queryIndex + 1)
     const params = new URLSearchParams(queryStr)
     const fromParam =
+      params.get("id") ??
+      params.get("uuid") ??
+      params.get("certificateUuid") ??
       params.get("nomor") ??
       params.get("cert") ??
       params.get("nomorSertifikat") ??
@@ -106,6 +136,12 @@ export function extractCertificateNumberFromQr(rawValue: string): string {
     if (fromParam && fromParam.trim()) {
       return fromParam.trim()
     }
+  }
+
+  // Cek apakah mengandung pola UUID
+  const uuidMatch = trimmed.match(UUID_MATCH_REGEX)
+  if (uuidMatch) {
+    return uuidMatch[0].toLowerCase()
   }
 
   // Cek pola nomor sertifikat standar di dalam teks
@@ -116,6 +152,9 @@ export function extractCertificateNumberFromQr(rawValue: string): string {
 
   return trimmed
 }
+
+// Alias backward-compatible
+export const extractCertificateNumberFromQr = extractCertificateIdentifierFromQr
 
 export function getMonthYearFromDate(dateStr: string): { month: number; year: number } | null {
   const parsed = parseDateSafe(dateStr)

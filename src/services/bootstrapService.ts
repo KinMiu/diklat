@@ -1,4 +1,5 @@
 import { buildSeedDataset } from "@/data/seedData"
+import { ensureCertificateUuids } from "@/services/personelService"
 import { clearAllFiles } from "@/storage/fileStore"
 import {
   clearAllAppStorage,
@@ -7,7 +8,7 @@ import {
   writeStorage,
 } from "@/storage/localStore"
 
-const CURRENT_SEED_VERSION = "v3_demo_4_diklat"
+const CURRENT_SEED_VERSION = "v4_demo_tulis_praktik"
 let initializedInMemory = false
 
 /**
@@ -38,6 +39,9 @@ export function ensureAppInitialized(): void {
       writeStorage(STORAGE_KEYS.ACCOUNTS, [...seed.accounts])
     }
   }
+
+  // Backfill certificateUuid pada record sertifikat lokal yang belum memiliki UUID
+  ensureCertificateUuids()
 }
 
 /**

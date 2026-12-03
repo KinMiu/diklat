@@ -25,7 +25,7 @@ export function QrCode({
   downloadable = false,
   downloadName = "qr-sertifikat.jpg",
   downloadTitle = "SERTIFIKAT KOMPETENSI",
-  downloadSubtitle = "DIREKTORAT KEAMANAN PENERBANGAN",
+  downloadSubtitle = "DIREKTORAT BANDAR UDARA",
   downloadFooter = "Scan QR pada halaman Cek Sertifikat untuk verifikasi keabsahan",
   downloadInfo,
   children,

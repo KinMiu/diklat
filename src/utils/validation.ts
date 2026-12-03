@@ -2,11 +2,13 @@ import {
   ALLOWED_IMAGE_MIME,
   ALLOWED_PDF_MIME,
   ALLOWED_PHOTO_OR_PDF_MIME,
+  ALLOWED_VIDEO_MIME,
   MAX_IMAGE_SIZE_BYTES,
   MAX_PDF_SIZE_BYTES,
+  MAX_VIDEO_SIZE_BYTES,
 } from "@/constants/berkas"
 
-export type UploadFileKind = "pdf" | "image" | "image_or_pdf"
+export type UploadFileKind = "pdf" | "image" | "image_or_pdf" | "video"
 
 export interface ValidationResult {
   valid: boolean
@@ -88,6 +90,28 @@ export function validateUploadedFile(file: File, kind: UploadFileKind): Validati
     }
     if (file.size === 0) {
       return { valid: false, error: "File gambar kosong atau rusak." }
+    }
+    return { valid: true }
+  }
+
+  if (kind === "video") {
+    const validExt = [".mp4", ".webm", ".mov"].includes(ext)
+    const validMime =
+      mime === "" || (ALLOWED_VIDEO_MIME as readonly string[]).includes(mime)
+    if (!validExt || !validMime) {
+      return {
+        valid: false,
+        error: "File video harus berformat MP4, WebM, atau MOV.",
+      }
+    }
+    if (file.size > MAX_VIDEO_SIZE_BYTES) {
+      return {
+        valid: false,
+        error: "Ukuran file video maksimal 50 MB.",
+      }
+    }
+    if (file.size === 0) {
+      return { valid: false, error: "File video kosong atau rusak." }
     }
     return { valid: true }
   }

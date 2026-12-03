@@ -7,83 +7,33 @@ export interface AssessmentCriterion {
 }
 
 /**
- * Daftar 10 kriteria penilaian Ujian Komprehensif.
- * Disimpan dalam satu file konstanta agar mudah disesuaikan dengan regulasi terbaru.
+ * Daftar 2 komponen penilaian Ujian Komprehensif:
+ * 1. Ujian Tulis (50%)
+ * 2. Ujian Praktik (50%)
  */
 export const KRITERIA_PENILAIAN: readonly AssessmentCriterion[] = [
   {
-    id: "k1",
+    id: "ujian_tulis",
     number: 1,
-    label: "Penguasaan Regulasi & Dasar Hukum Penerbangan",
-    shortLabel: "Regulasi Penerbangan",
-    description: "Pemahaman UU Penerbangan, PM/KP Dirjen, dan ICAO Annex terkait.",
+    label: "Nilai Ujian Tulis",
+    shortLabel: "Ujian Tulis",
+    description: "Penilaian evaluasi teori / ujian tertulis komprehensif (bobot 50%, skala 0–100).",
   },
   {
-    id: "k2",
+    id: "ujian_praktik",
     number: 2,
-    label: "Standar Operasional Prosedur (SOP) & Keselamatan",
-    shortLabel: "SOP & Keselamatan",
-    description: "Kepatuhan terhadap prosedur operasi standar dan budaya keselamatan.",
-  },
-  {
-    id: "k3",
-    number: 3,
-    label: "Pengoperasian Peralatan & Sarana Kerja",
-    shortLabel: "Pengoperasian Alat",
-    description: "Kecakapan mengoperasikan peralatan sesuai bidang kewenangan.",
-  },
-  {
-    id: "k4",
-    number: 4,
-    label: "Identifikasi Ancaman, Bahaya & Barang Terlarang",
-    shortLabel: "Identifikasi Ancaman",
-    description: "Ketepatan deteksi potensi bahaya, prohibited items, dan risiko operasional.",
-  },
-  {
-    id: "k5",
-    number: 5,
-    label: "Prosedur Pemeriksaan & Pengendalian Akses",
-    shortLabel: "Pemeriksaan & Akses",
-    description: "Ketelitian verifikasi dokumen, orang, barang, dan area terbatas.",
-  },
-  {
-    id: "k6",
-    number: 6,
-    label: "Penanganan Keadaan Darurat & Kontinjensi",
-    shortLabel: "Keadaan Darurat",
-    description: "Kecepatan dan ketepatan respon pada simulasi insiden atau kondisi darurat.",
-  },
-  {
-    id: "k7",
-    number: 7,
-    label: "Komunikasi, Koordinasi & Pelaporan",
-    shortLabel: "Komunikasi & Laporan",
-    description: "Kejelasan komunikasi radio/lisan, koordinasi tim, dan dokumentasi laporan.",
-  },
-  {
-    id: "k8",
-    number: 8,
-    label: "Praktik Lapangan & Simulasi Operasional",
-    shortLabel: "Praktik Lapangan",
-    description: "Unjuk kerja langsung dalam skenario praktik operasional bandar udara.",
-  },
-  {
-    id: "k9",
-    number: 9,
-    label: "Kedisiplinan, Sikap Kerja & Etika Profesi",
-    shortLabel: "Disiplin & Etika",
-    description: "Integritas, kerapian, kepatuhan instruksi, dan profesionalisme kerja.",
-  },
-  {
-    id: "k10",
-    number: 10,
-    label: "Evaluasi Ujian Teori & Wawancara Komprehensif",
-    shortLabel: "Teori & Wawancara",
-    description: "Penguasaan menyeluruh pada ujian tertulis dan uji lisan komprehensif.",
+    label: "Nilai Ujian Praktik",
+    shortLabel: "Ujian Praktik",
+    description: "Penilaian unjuk kerja / ujian praktik lapangan (bobot 50%, skala 0–100).",
   },
 ] as const
 
 export const PASSING_SCORE_THRESHOLD = 70
+
+function clampScore(raw: unknown): number {
+  const val = Number(raw ?? 0)
+  return Number.isFinite(val) ? Math.min(100, Math.max(0, val)) : 0
+}
 
 export function createDefaultScores(initialValue = 0): Record<string, number> {
   const result: Record<string, number> = {}
@@ -97,8 +47,43 @@ export function calculateAverageScore(scores: Record<string, number>): number {
   if (KRITERIA_PENILAIAN.length === 0) return 0
   let total = 0
   for (const item of KRITERIA_PENILAIAN) {
-    const val = Number(scores[item.id] ?? 0)
-    total += Number.isFinite(val) ? Math.min(100, Math.max(0, val)) : 0
+    total += clampScore(scores[item.id])
   }
   return Math.round((total / KRITERIA_PENILAIAN.length) * 100) / 100
+}
+
+export interface ExamScoreBreakdown {
+  ujianTulis: number
+  ujianPraktik: number
+  nilaiAkhir: number
+}
+
+export function getExamScoreBreakdown(scores: Record<string, number>): ExamScoreBreakdown {
+  if (scores.ujian_tulis !== undefined || scores.ujian_praktik !== undefined) {
+    const ujianTulis = clampScore(scores.ujian_tulis)
+    const ujianPraktik = clampScore(scores.ujian_praktik)
+    const nilaiAkhir = Math.round(((ujianTulis + ujianPraktik) / 2) * 100) / 100
+    return { ujianTulis, ujianPraktik, nilaiAkhir }
+  }
+
+  // Fallback aman untuk data lama berformat k1..k10
+  const legacyValues = Object.entries(scores)
+    .filter(([key]) => /^k\d+$/i.test(key))
+    .map(([, val]) => clampScore(val))
+
+  if (legacyValues.length > 0) {
+    const avg =
+      Math.round((legacyValues.reduce((sum, v) => sum + v, 0) / legacyValues.length) * 100) / 100
+    return {
+      ujianTulis: avg,
+      ujianPraktik: avg,
+      nilaiAkhir: avg,
+    }
+  }
+
+  return {
+    ujianTulis: 0,
+    ujianPraktik: 0,
+    nilaiAkhir: 0,
+  }
 }

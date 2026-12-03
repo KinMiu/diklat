@@ -27,6 +27,7 @@ import {
   LuTrash2,
   LuUserCheck,
   LuUsers,
+  LuVideo,
 } from "react-icons/lu"
 import { FilePreviewModal } from "@/components/common/FilePreviewModal"
 import { MultiPhotoUpload } from "@/components/common/MultiPhotoUpload"
@@ -36,6 +37,7 @@ import { toaster } from "@/components/ui/toaster"
 import { Tooltip } from "@/components/ui/tooltip"
 import {
   createDefaultScores,
+  getExamScoreBreakdown,
   KRITERIA_PENILAIAN,
 } from "@/constants/penilaian"
 import { getCurrentUser } from "@/services/authService"
@@ -83,7 +85,7 @@ function isParticipantResultComplete(res: ParticipantExamResult): boolean {
   const allScoresValid = KRITERIA_PENILAIAN.every((c) =>
     isValidScore(Number(res.scores[c.id])),
   )
-  if (!allScoresValid || !res.evidenFile) return false
+  if (!allScoresValid || !res.evidenFile || !res.videoPraktikFile) return false
   if (res.statusKelulusan === "lulus") {
     return !!res.nomorSertifikat?.trim() && !!res.sertifikatFile
   }
@@ -407,7 +409,7 @@ export default function PelaporanUjianPage() {
         <SectionCard
           icon={<LuUsers />}
           title={`Penilaian & Berkas Per Peserta (${hasilPeserta.length})`}
-          subtitle="Peserta ditarik otomatis dari kelas penyelenggaraan. Klik tombol di setiap baris untuk mengisi 10 kriteria nilai, eviden, dan sertifikat."
+          subtitle="Peserta ditarik otomatis dari kelas penyelenggaraan. Klik tombol di setiap baris untuk mengisi nilai ujian tulis, nilai ujian praktik, eviden tulis (PDF), video praktik, dan sertifikat."
         >
           <Box overflowX="auto">
             <Table.Root size="sm" variant="line">
@@ -416,9 +418,12 @@ export default function PelaporanUjianPage() {
                   <Table.ColumnHeader>No.</Table.ColumnHeader>
                   <Table.ColumnHeader>NIK</Table.ColumnHeader>
                   <Table.ColumnHeader>Nama Peserta</Table.ColumnHeader>
-                  <Table.ColumnHeader>Nilai Akhir</Table.ColumnHeader>
+                  <Table.ColumnHeader textAlign="center">Ujian Tulis</Table.ColumnHeader>
+                  <Table.ColumnHeader textAlign="center">Ujian Praktik</Table.ColumnHeader>
+                  <Table.ColumnHeader textAlign="center">Nilai Akhir</Table.ColumnHeader>
                   <Table.ColumnHeader>Kelulusan</Table.ColumnHeader>
-                  <Table.ColumnHeader textAlign="center">Eviden</Table.ColumnHeader>
+                  <Table.ColumnHeader textAlign="center">Eviden Tulis</Table.ColumnHeader>
+                  <Table.ColumnHeader textAlign="center">Video Praktik</Table.ColumnHeader>
                   <Table.ColumnHeader>Sertifikat</Table.ColumnHeader>
                   <Table.ColumnHeader>Kelengkapan</Table.ColumnHeader>
                   <Table.ColumnHeader textAlign="right">Aksi</Table.ColumnHeader>
@@ -427,6 +432,7 @@ export default function PelaporanUjianPage() {
               <Table.Body>
                 {hasilPeserta.map((res, idx) => {
                   const complete = isParticipantResultComplete(res)
+                  const breakdown = getExamScoreBreakdown(res.scores)
                   return (
                     <Table.Row key={res.participantId}>
                       <Table.Cell>{idx + 1}</Table.Cell>
@@ -434,7 +440,13 @@ export default function PelaporanUjianPage() {
                         {res.nik}
                       </Table.Cell>
                       <Table.Cell fontWeight="semibold">{res.namaLengkap}</Table.Cell>
-                      <Table.Cell fontWeight="bold" color="blue.700">
+                      <Table.Cell textAlign="center" fontWeight="medium" color="gray.700">
+                        {breakdown.ujianTulis}
+                      </Table.Cell>
+                      <Table.Cell textAlign="center" fontWeight="medium" color="gray.700">
+                        {breakdown.ujianPraktik}
+                      </Table.Cell>
+                      <Table.Cell textAlign="center" fontWeight="bold" color="blue.700">
                         {res.nilaiAkhir.toFixed(2)}
                       </Table.Cell>
                       <Table.Cell>
@@ -442,7 +454,7 @@ export default function PelaporanUjianPage() {
                       </Table.Cell>
                       <Table.Cell textAlign="center">
                         {res.evidenFile ? (
-                          <Tooltip content="Lihat PDF Eviden">
+                          <Tooltip content="Lihat PDF Eviden Ujian Tulis">
                             <Button
                               size="2xs"
                               variant="ghost"
@@ -450,13 +462,41 @@ export default function PelaporanUjianPage() {
                               onClick={() =>
                                 setPreviewFile({
                                   file: res.evidenFile!,
-                                  title: `Eviden — ${res.namaLengkap}`,
+                                  title: `Eviden Ujian Tulis — ${res.namaLengkap}`,
                                 })
                               }
-                              aria-label={`Lihat eviden ${res.namaLengkap}`}
+                              aria-label={`Lihat eviden ujian tulis ${res.namaLengkap}`}
                             >
                               <Icon>
                                 <LuEye />
+                              </Icon>
+                            </Button>
+                          </Tooltip>
+                        ) : (
+                          <Box color="red.400" display="inline-flex">
+                            <Icon fontSize="sm">
+                              <LuEyeOff />
+                            </Icon>
+                          </Box>
+                        )}
+                      </Table.Cell>
+                      <Table.Cell textAlign="center">
+                        {res.videoPraktikFile ? (
+                          <Tooltip content={`Putar Video Praktik: ${res.videoPraktikFile.name}`}>
+                            <Button
+                              size="2xs"
+                              variant="ghost"
+                              color="purple.600"
+                              onClick={() =>
+                                setPreviewFile({
+                                  file: res.videoPraktikFile!,
+                                  title: `Video Ujian Praktik — ${res.namaLengkap}`,
+                                })
+                              }
+                              aria-label={`Putar video ujian praktik ${res.namaLengkap}`}
+                            >
+                              <Icon>
+                                <LuVideo />
                               </Icon>
                             </Button>
                           </Tooltip>

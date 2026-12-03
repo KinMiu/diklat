@@ -15,6 +15,7 @@ import {
   addYearsToIsoDate,
   CERTIFICATE_VALIDITY_YEARS,
   generateId,
+  generateUuidV4,
   toLocalIsoDate,
 } from "@/utils/format"
 import { isValidScore } from "@/utils/validation"
@@ -103,7 +104,14 @@ function validateBeforeSubmit(input: SaveExamReportInput, diklatId: string): voi
       }
     }
     if (!p.evidenFile) {
-      throw new Error(`File Eviden (PDF) untuk peserta ${p.namaLengkap} wajib diunggah.`)
+      throw new Error(
+        `File Eviden Ujian Tulis (PDF) untuk peserta ${p.namaLengkap} wajib diunggah.`,
+      )
+    }
+    if (!p.videoPraktikFile) {
+      throw new Error(
+        `File Video Ujian Praktik untuk peserta ${p.namaLengkap} wajib diunggah.`,
+      )
     }
     if (p.statusKelulusan === "lulus") {
       if (!p.nomorSertifikat?.trim()) {
@@ -306,6 +314,7 @@ export function verifyExamReport(
 
         newCerts.push({
           id: generateId("vcert"),
+          certificateUuid: generateUuidV4(),
           nomorSertifikat: hasil.nomorSertifikat.trim(),
           nik: participant.nik,
           namaLengkap: participant.namaLengkap,
@@ -333,6 +342,7 @@ export function verifyExamReport(
           nilaiAkhir: hasil.nilaiAkhir,
           statusKelulusan: "lulus",
           evidenFile: hasil.evidenFile,
+          videoPraktikFile: hasil.videoPraktikFile,
           sertifikatFile: hasil.sertifikatFile,
           tanggalTerbit,
           berlakuHingga,

@@ -24,9 +24,9 @@ import {
   LuCircleCheck,
   LuFileCheck2,
   LuInfo,
-  LuPlane,
 } from "react-icons/lu"
 import { useNavigate } from "react-router-dom"
+import { KemenhubLogo } from "@/components/common/KemenhubLogo"
 import { FileUploadField } from "@/components/common/FileUploadField"
 import { SectionCard } from "@/components/common/SectionCard"
 import { StepIndicator } from "@/components/common/StepIndicator"
@@ -207,19 +207,7 @@ export default function RegisterLemdikPage() {
       <Container maxW="5xl">
         <Flex h="16" alignItems="center" justifyContent="space-between">
           <HStack gap="3" cursor="pointer" onClick={() => navigate("/login")}>
-            <Box
-              w="9"
-              h="9"
-              bg="linear-gradient(135deg, #0a1628 0%, #1d4ed8 100%)"
-              rounded="xl"
-              display="flex"
-              alignItems="center"
-              justifyContent="center"
-            >
-              <Icon color="white" fontSize="lg">
-                <LuPlane />
-              </Icon>
-            </Box>
+            <KemenhubLogo size="8" withContainer />
             <Stack gap="0">
               <Text fontWeight="bold" fontSize="sm" color="gray.900" lineHeight="short">
                 SIPPLP — Direktorat Keamanan Penerbangan
